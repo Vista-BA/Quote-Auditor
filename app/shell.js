@@ -10,6 +10,7 @@ const ICONS = {
   eval: <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>,
   clients: <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-2.5-5.1" /></svg>,
   fixes: <svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" /><path d="M4 20h16" /></svg>,
+  report: <svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z" /><path d="M9 17v-3M12 17v-6M15 17v-4" /></svg>,
   guide: <svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z" /><path d="M8 7h6M8 11h6" /></svg>,
   menu: <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>,
 };
@@ -20,6 +21,7 @@ const NAV = [
   { href: "/queue", label: "Daily queue", icon: "queue" },
   { href: "/clients", label: "Clients", icon: "clients" },
   { href: "/fixes", label: "Fixes", icon: "fixes" },
+  { href: "/report", label: "Weekly report", icon: "report" },
   { href: "/guide", label: "Field guide", icon: "guide" },
   { grp: "Quality" },
   { href: "/eval", label: "Test results", icon: "eval" },

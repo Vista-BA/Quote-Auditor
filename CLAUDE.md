@@ -534,6 +534,18 @@ one field, so it follows the same rules (CLICKUP_WRITE=on, list in CLICKUP_WRITE
 unsend ClickUp notifications or undo what another ClickUp automation did on the change. Tested with
 fakes and against a real Postgres 16; each guard was broken on purpose and a test failed.
 
+### Dec 1: the weekly report (`lib/report.js`, `/report`)
+
+Asked for by Hector so the week can be read without running anything again. One week, Monday to
+Sunday UTC, from `auto_checks` and `check_versions` only: no model call, no ClickUp call. A check is
+one quote version (an edited quote counts again); a row checked before versions were kept counts
+once. Tiles: quotes and checks, NO REASON (share of checks that bill a Tech 2), Tech 2 hours on NO
+REASON checks, fixes whose change fell in the week (`lib/impact.js` `outcomeOf`). Then the verdict
+split, top 10 clients by checks, an 8-week trend, the fixes, the NO REASON list, and incomplete or
+possibly duplicate quotes (`lib/audit.js`). Printable from the browser. Tested in
+`tests/report.test.mjs` (in CI), including the week edges; each rule was broken on purpose and a
+test failed. The queries were also run against a real Postgres 16.
+
 ### Two subsets will fail, by design
 
 These are not defects in the runner and not regressions. They record wanted
