@@ -70,6 +70,7 @@ If either is missing, the app still answers from keyword search alone and the li
 | `lib/impact.js`, `app/fixes/page.js` | **Fixes:** quotes flagged NO REASON and what became of them (reason added, Tech 2 removed or cut, still red), and the "Quote Check" tick against the verdict. |
 | `app/clients/print/page.js` | One client's quote review as a printable page. Print, or Save as PDF, from the browser. Marked as a draft for internal review. |
 | `lib/guide.js`, `app/guide/page.js` | **Field guide** (`/guide`): every line the OSHA Check field can show, the TL's decision (Rejected, On hold, Approved, Nothing to do) and the words to tell the dispatcher. The same words show in each work order's panel on `/queue`. Printable. |
+| `lib/tradecheck.js` | **Trade check pilot (Plumbing), off by default.** The study's 12 proposed Plumbing rules (scope gaps, and padded or duplicate lines), run in code on the quote as read from ClickUp, only when `TRADE_CHECK=on` and the work order's "Trade" field says Plumbing. Only the findings are kept, with every amount removed; shown in the `/queue` panel, never written to ClickUp. |
 | `lib/audit.js` | **More checks, in code:** missing quote parts (what the tech found, scope, labor lines, total), the facts to confirm before sending, a possible duplicate (same client, store and job within 30 days), days waiting for approval, and each client's rules (`CLIENT_RULES`). Shown on `/queue`, never written to ClickUp. |
 | `lib/reason.js`, `app/api/reason/route.js`, `app/reason-finder.js` | **The reason finder:** paste the call or texts with the tech; the model points at the words that give a two-person reason, and code checks those words really are in the paste before suggesting a sentence for the quote. |
 | `app/eval/page.js` | **The eval, run from a browser** at `/eval`. Runs the eval cases against this site (fixed pipeline and agentic search), sends the meaning vector like a real user, and shows the KPI table and the agentic decision rule. Uses the site's own key: every check spends credit, and it asks first. Holdout results show as totals only. |
@@ -77,6 +78,7 @@ If either is missing, the app still answers from keyword search alone and the li
 | `middleware.js` | The lock. If `SITE_PASSCODE` is set, every page and every `/api/*` route asks for it. If not set, the site is open. The compare is constant-time over SHA-256 digests, so the response time does not leak how much of a guess was right. |
 | `tests/run.mjs` | The 16-case test. Scores headline type, OSHA field, State line, no dollars, no em dashes. The test quotes are real customer text and are kept out of GitHub (`tests/inputs.md` is in `.gitignore`). |
 | `tests/agentic.test.mjs` | Unit tests for the agentic loop with a fake model: the search cap, the fallbacks, the message shapes. No network and no API credit: `node tests/agentic.test.mjs`. CI runs it. |
+| `tests/tradecheck.test.mjs` | Unit tests for the trade check pilot: made-up quotes only, one that must fire and one near miss that must not for every rule, plus the gates and the amount removal. No network: `node tests/tradecheck.test.mjs`. CI runs it. |
 
 ## The database (Neon Postgres, pgvector)
 
@@ -114,6 +116,7 @@ See `.env.example` for the same list with notes and no values.
 | `CLICKUP_FIELD_NAME` | Plain | Optional. The field's name, if it is not "OSHA Check". (`CLICKUP_FIELD_ID` instead pins one field id.) |
 | `CLIENT_RULES` | Config | Optional. Each client's rules as JSON, for example `{"EMCOR": {"overtime": "allowed"}, "Flynn": {"overtime": "not allowed"}, "Laser": {"overtime": "with reason"}}`. With a rule the overtime note says what the client allows instead of "for review". Unset means no rules. |
 | `CLICKUP_QC_FIELD` | Plain | Optional. The checkbox read for the Fixes page's comparison, if it is not "Quote Check". Read only. |
+| `TRADE_CHECK` | Plain | Pilot: `on` runs the Plumbing trade check on each quote the daily run or the webhook reads (`lib/tradecheck.js`) and shows its findings on `/queue`. Read only: it uses the existing "Trade" field and writes nothing to ClickUp. Anything else, or unset, means off, and turning it off hides what was found. |
 
 After changing any setting: Deployments → **top row** → Redeploy. Never redeploy an older row (it puts old code live).
 

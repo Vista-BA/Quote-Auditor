@@ -28,9 +28,32 @@ const FILTERS = [
   { key: "incomplete", label: "Incomplete quote" },
   { key: "dupe", label: "Possible duplicate" },
   { key: "waiting", label: "Waiting longest" },
+  // Trade check pilot (lib/tradecheck.js), only while TRADE_CHECK=on.
+  { key: "trade", label: "Trade check" },
 ];
-const EXTRA = new Set(["nte", "ot", "incomplete", "dupe", "waiting"]);
-const extraOf = (r) => ({ nte: r.nte?.state === "over", ot: !!r.ot?.flag, incomplete: r.complete ? !r.complete.complete : false, dupe: (r.duplicates || []).length > 0, waiting: r.days_waiting != null });
+const EXTRA = new Set(["nte", "ot", "incomplete", "dupe", "waiting", "trade"]);
+const extraOf = (r) => ({ nte: r.nte?.state === "over", ot: !!r.ot?.flag, incomplete: r.complete ? !r.complete.complete : false, dupe: (r.duplicates || []).length > 0, waiting: r.days_waiting != null, trade: (r.trade_check || []).length > 0 });
+const highOf = (list) => (list || []).some((f) => f.severity === "high");
+
+// Trade check pilot (Plumbing): proposed rules worked out in code from the quote as ClickUp has it,
+// amounts removed. Shown here only; nothing is written to ClickUp.
+function TradeCheck({ findings }) {
+  return (
+    <div className="facts-list">
+      <h3>Trade check (pilot)</h3>
+      {findings.length === 0 && <div className="small muted">Plumbing rules checked: nothing found.</div>}
+      {findings.map((f, i) => (
+        <div key={i} className={`note ${f.severity === "high" ? "warn" : ""}`}>
+          <div><b>{f.rule}</b> <span className={`pill ${f.severity === "high" ? "warn" : "wait"}`}><i />{f.severity}</span></div>
+          <div>{f.message}</div>
+          {f.label && <div className="small muted">{f.label}</div>}
+          {f.evidence && <div className="small muted">Line: {f.evidence}</div>}
+        </div>
+      ))}
+      <div className="small muted">The rules are proposed, not agreed yet, and this check is a pilot on Plumbing quotes. Shown here only; nothing is written to ClickUp.</div>
+    </div>
+  );
+}
 
 // The stored answer, drawn like the check page's verdict card.
 function Answer({ text }) {
@@ -171,7 +194,7 @@ export default function Queue() {
         <div className="hd">
           <h3>Results</h3>
           <div className="row">
-            {FILTERS.map((f) => (
+            {FILTERS.filter((f) => f.key !== "trade" || data?.trade_check_on).map((f) => (
               <button key={f.key} className={`btn sm ${filter === f.key ? "pri" : "ghost"}`} onClick={() => setFilter(f.key)}>
                 {f.label}{f.key !== "all" && counts[f.key] ? ` ${counts[f.key]}` : ""}
               </button>
@@ -200,6 +223,7 @@ export default function Queue() {
                         {r.ot?.flag && <span className="pill wait" title={r.ot.text}><i />{r.ot.rule === "not allowed" ? "OT not allowed" : "OT, no reason"}</span>}
                         {r.complete && !r.complete.complete && <span className="pill warn" title={`Missing: ${r.complete.missing.join(", ")}`}><i />Incomplete</span>}
                         {r.duplicates?.length > 0 && <span className="pill wait" title="Another quote for the same client, store and job in 30 days"><i />Duplicate?</span>}
+                        {r.trade_check?.length > 0 && <span className={`pill ${highOf(r.trade_check) ? "warn" : "wait"}`} title={r.trade_check.map((f) => `${f.rule}: ${f.message}`).join("\n")}><i />Trade check {r.trade_check.length}</span>}
                         {filter === "waiting" && r.days_waiting != null && <span className="pill wait"><i />{r.days_waiting} d waiting</span>}
                       </td>
                       <td className="muted small num">{when(r.checked_at)}</td>
@@ -262,6 +286,7 @@ export default function Queue() {
                   <div className="small muted">These are shown here only. The tool writes nothing to ClickUp but the OSHA Check field.</div>
                 </div>
               )}
+              {sel.trade_check && <TradeCheck findings={sel.trade_check} />}
               {sel.versions?.length > 1 && (
                 <div>
                   <h3>Versions checked</h3>

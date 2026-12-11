@@ -534,6 +534,42 @@ one field, so it follows the same rules (CLICKUP_WRITE=on, list in CLICKUP_WRITE
 unsend ClickUp notifications or undo what another ClickUp automation did on the change. Tested with
 fakes and against a real Postgres 16; each guard was broken on purpose and a test failed.
 
+### Dec 11: trade check pilot, Plumbing (`lib/tradecheck.js`)
+
+The quote study's Plumbing "Check 2" rules (scope gaps, and padded or duplicate lines), shown in the
+`/queue` panel next to the OSHA check. Asked for as a pilot for one trade, in the tool only, read
+only. It writes nothing to ClickUp and adds no field: it reads the quote and the existing "Trade"
+dropdown, nothing else.
+
+- 12 rules, C2-PLB-01 to 15, ported from the study's Python (`checks/c2_plumbing.py`, not in this
+  repo) with each rule's id, severity, message and "Proposed rule" statement as written. They are
+  proposed, not agreed: the panel says so. No message carries an amount.
+- `TRADE_CHECK=on` turns it on (off by default), and it runs only when "Trade" says Plumbing. A
+  work order with no Trade is not checked: the trade is not guessed. In the study's export 19 of
+  the 6,763 Plumbing quotes had no Trade (the study inferred it); the tool skips those.
+- It runs where the task is read from ClickUp (`lib/track.js`, next to the NTE facts, so the daily
+  run, the webhook and the re-read of older quotes), because most rules need the amounts and the
+  stored quote has them removed: on the stored text 6 of the 12 rules found nothing at all and
+  PLB-08 found quotes the full text did not. Only the findings are kept, in
+  `auto_checks.trade_check` (JSON: rule, severity, message, and the quote line with every amount
+  replaced by "$[removed]"). null means not checked, `[]` checked with nothing found. One per work
+  order (the version ClickUp has now), not per version. A failing trade check keeps the other facts
+  and is reported as the run's problem.
+- `/queue` shows it only while `TRADE_CHECK=on`, so turning it off hides what was stored. The row
+  pill and the "Trade check" filter appear only then.
+- PLB-15 covers one-fixture small-part jobs only, so the job type is worked out from the quote text
+  with a port of the study's classifier. The patterns are the Python ones: `py()` gives `\w`, `\s`,
+  `\d` and `\b` Python's Unicode meaning (no-break spaces, one-half signs). Keep the file ASCII.
+- Parity (Dec 11, local only, nothing from it committed): the Python rules and this port on all
+  6,763 Plumbing quotes of the study's export gave the same 402 findings, rule by rule, with the
+  same severity, message and line, and the same job type on every quote. Also identical on four
+  changed copies of every quote (upper case, lines reversed, no-break spaces, Windows line ends) and
+  on the amount-removed text. What would be stored carried no amount and no em dash.
+- Tests: `tests/tradecheck.test.mjs` (in CI), made-up quotes only: for every rule a quote that must
+  fire and a near miss that must not, from the study's planted tests (all 56 also give the same
+  result in the Python), plus the gates, the amount removal and the wiring. Each guard was broken on
+  purpose and a test failed.
+
 ### Two subsets will fail, by design
 
 These are not defects in the runner and not regressions. They record wanted

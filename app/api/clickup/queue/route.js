@@ -12,13 +12,14 @@ import { recentCalls } from "../../../../lib/webhook";
 import { crewCheckLine } from "../../../../lib/fieldline";
 import { nteText, overtimeOf, overtimeText } from "../../../../lib/quotefacts";
 import { completenessOf, confirmList, duplicatesOf, daysWaiting, isWaitingApproval, readRules, clientRule, overtimeRuleText } from "../../../../lib/audit";
+import { tradeCheckOn, tradeCheckForShow } from "../../../../lib/tradecheck";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const sql = getSql();
   const ws = writeSettings();
   const flags = { auto: !!process.env.CRON_SECRET, manual: !!process.env.SITE_PASSCODE, hook: !!process.env.WEBHOOK_SECRET,
-    write: { on: ws.on, field: ws.fieldId || ws.fieldName, lists: ws.lists } };
+    write: { on: ws.on, field: ws.fieldId || ws.fieldName, lists: ws.lists }, trade_check_on: tradeCheckOn() };
   if (!sql) return Response.json({ ok: false, problem: "DATABASE_URL is not set in Vercel." });
   let history = null;
   try { history = process.env.ENTITY_HISTORY ? JSON.parse(process.env.ENTITY_HISTORY) : null; } catch { history = null; }
@@ -30,7 +31,7 @@ export async function GET() {
     await ensureTables(sql);
     const rows = await sql.query(
       `select task_id, task_name, task_url, status, entity, fm, state, headline, answer, history, job, quote, ok, problem, checked_at,
-         field_written_at, field_note, quote_check, nte_state, nte_pct, quote_hash, now_hash, store, status_since
+         field_written_at, field_note, quote_check, nte_state, nte_pct, quote_hash, now_hash, store, status_since, trade_check
        from auto_checks order by checked_at desc limit 200`);
     // Every version of these quotes the tool has checked, oldest first, for the drawer's timeline.
     let versions = [];
@@ -61,6 +62,9 @@ export async function GET() {
       r.days_waiting = isWaitingApproval(r.status) ? daysWaiting(r.status_since) : null;
       r.changed_since = !!(r.now_hash && r.quote_hash && r.now_hash !== r.quote_hash);
       r.versions = versions.filter((v) => v.task_id === r.task_id).map(({ task_id, ...v }) => v);
+      // Trade check pilot (Plumbing): read from the quote as ClickUp has it, amounts removed. Shown in
+      // the tool only, and only while TRADE_CHECK=on; null when the work order was not checked.
+      r.trade_check = tradeCheckForShow(r.trade_check);
       delete r.quote_hash; delete r.now_hash; delete r.nte_state; delete r.nte_pct; delete r.status_since;
     }
     return Response.json({ ok: true, rows, webhook, ...flags, history_entities: Object.keys(history?.entities || {}), history_built: history?.built || null });
