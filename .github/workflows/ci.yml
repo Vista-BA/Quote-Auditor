@@ -35,6 +35,8 @@ jobs:
       - run: node tests/clients.test.mjs
       - run: node tests/features.test.mjs
       - run: node tests/openrouter.test.mjs
+      # The trade check pilot's rules on made-up quotes, its gates and its wiring: no network.
+      - run: node tests/tradecheck.test.mjs
       - run: npm run build
         env:
           # Dummy values. Nothing is read at build time today (every route is force-dynamic), so
